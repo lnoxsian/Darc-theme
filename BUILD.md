@@ -1,6 +1,6 @@
-# Building Arc Theme
+# Building Darc Theme
 
-This guide covers building and installing Arc Theme for all supported toolkits and desktops, including building inside a Distrobox container.
+This guide covers building and installing **Darc Theme** for all supported toolkits and desktops, including generating Mint-Y-style accent color variants.
 
 For the full list of Meson options and upstream notes, see [INSTALL.md](INSTALL.md) and [meson_options.txt](meson_options.txt).
 
@@ -10,25 +10,42 @@ For the full list of Meson options and upstream notes, see [INSTALL.md](INSTALL.
 
 ### Build dependencies
 - `meson` (>= 0.53.0) and `ninja`
-- `sassc` (required for `gtk3`, `gtk4`, `cinnamon`, `gnome-shell`)
-- `glib-compile-resources` (`libglib2.0-dev-bin` on Debian/Ubuntu, `glib2-devel` on Fedora, `glib2` on Arch) (required for `gtk3`, `gtk4`, and `gnome-shell` when `gnome_shell_gresource=true`)
-- `inkscape` (required when building from git for `gtk2`, `gtk3`, `gtk4`, `xfwm`)
+- `sassc` (for `gtk3`, `gtk4`, `cinnamon`, `gnome-shell`)
+- `glib-compile-resources` (for `gtk3`, `gtk4`, and `gnome-shell` when `gnome_shell_gresource=true`)
+- `inkscape` (for rendering PNG assets from git for `gtk2`, `gtk3`, `gtk4`, `xfwm`)
+- `dbus-run-session` (for headless/container Inkscape asset rendering)
+- `python3` (for Meson install scripts and `./build-accents.sh`)
 
-### Runtime dependencies (on your host, for GTK 2)
+#### Quick install by distro
+- **Debian / Ubuntu**:
+  ```bash
+  sudo apt install meson ninja-build sassc inkscape libglib2.0-dev-bin dbus python3
+  ```
+- **Fedora**:
+  ```bash
+  sudo dnf install meson ninja-build sassc inkscape glib2-devel dbus-daemon python3
+  ```
+- **Arch Linux**:
+  ```bash
+  sudo pacman -S meson ninja sassc inkscape glib2 dbus python
+  ```
+
+### Runtime dependencies (on your host, for GTK 2 / `qt5ct`)
 - `gnome-themes-extra`
-- Murrine GTK 2 engine (`gtk2-engines-murrine` on Debian/Ubuntu, `gtk-engine-murrine` on Arch, `gtk-murrine-engine` on Fedora)
+- Murrine GTK 2 engine:
+  - Debian / Ubuntu: `gtk2-engines-murrine`
+  - Fedora: `gtk-murrine-engine`
+  - Arch Linux: `gtk-engine-murrine`
 
 ---
 
 ## 2. Configure the Build
 
-By default, Meson builds **all supported themes** (`cinnamon`, `gnome-shell`, `gtk2`, `gtk3`, `gtk4`, `metacity`, `plank`, `unity`, `xfwm`) and **all four variants** (`light`, `darker`, `dark`, `lighter`) with transparency enabled.
+By default, Meson builds **all supported themes** (`cinnamon`, `gnome-shell`, `gtk2`, `gtk3`, `gtk4`, `metacity`, `plank`, `unity`, `xfwm`) and **all four base variants** (`light`, `darker`, `dark`, `lighter` → `Darc`, `Darc-Darker`, `Darc-Dark`, `Darc-Lighter`) with transparency enabled.
 
-If you are building inside a container (like Distrobox) where `gnome-shell` and `cinnamon` are not installed, you **must** pass `-Dgnome_shell_version` and `-Dcinnamon_version` explicitly (otherwise `meson setup` will fail to auto-detect them):
+If `gnome-shell` and `cinnamon` are not installed in your build environment, pass `-Dgnome_shell_version` and `-Dcinnamon_version` explicitly:
 
-### Option A: Local user install (recommended for testing)
-Installs into `~/.local/share/themes/` without modifying system directories:
-
+### Option A: Local user install (`~/.local/share/themes/`)
 ```bash
 meson setup --prefix="$HOME/.local" \
   -Dgnome_shell_version=45 \
@@ -36,9 +53,7 @@ meson setup --prefix="$HOME/.local" \
   build/
 ```
 
-### Option B: System-wide install
-Installs into `/usr/share/themes/`:
-
+### Option B: System-wide install (`/usr/share/themes/`)
 ```bash
 meson setup --prefix=/usr \
   -Dgnome_shell_version=45 \
@@ -46,7 +61,7 @@ meson setup --prefix=/usr \
   build/
 ```
 
-> **Tip:** To reconfigure an existing `build/` directory later (for example, switching prefix from `/usr` to `$HOME/.local`), run:
+> **Tip:** To reconfigure an existing `build/` directory later (e.g. changing `--prefix`), run:
 > ```bash
 > meson configure --prefix="$HOME/.local" build/
 > ```
@@ -56,24 +71,18 @@ meson setup --prefix=/usr \
 
 ## 3. Compile
 
-### Important: Inkscape `Gio::DBus::Error` in Distrobox / parallel builds
-When Ninja runs multiple `inkscape` asset-export jobs in parallel, Inkscape instances can race on D-Bus (`org.inkscape.Inkscape`) or fail to reach the host's `DBUS_SESSION_BUS_ADDRESS` inside a container, crashing with:
+### Important: Inkscape `Gio::DBus::Error` in parallel / container builds
+When Ninja runs multiple `inkscape` asset-export jobs in parallel, Inkscape instances can race on D-Bus (`org.inkscape.Inkscape`) or fail to reach the host's `DBUS_SESSION_BUS_ADDRESS`, crashing with:
 
 ```text
 terminate called after throwing an instance of 'Gio::DBus::Error'
 Aborted (core dumped)
 ```
 
-To avoid this, run the build inside its own D-Bus session and serialize jobs with `-j 1`:
+Run the build inside its own D-Bus session and serialize jobs with `-j 1`:
 
 ```bash
 dbus-run-session -- meson compile -C build/ -j 1
-```
-
-If you are inside a Distrobox container (e.g. `distboxdeb`):
-
-```bash
-distrobox enter distboxdeb -- bash -lc 'dbus-run-session -- meson compile -C build/ -j 1'
 ```
 
 ---
@@ -81,66 +90,79 @@ distrobox enter distboxdeb -- bash -lc 'dbus-run-session -- meson compile -C bui
 ## 4. Install
 
 ### Local install (`~/.local/share/themes/`)
-Run inside your build environment:
-
 ```bash
 meson install -C build/
 ```
 
-Because some toolkits (notably GTK 2) do not always read `~/.local/share/themes/`, symlink the installed themes into `~/.themes/` on your host:
+Because some toolkits (notably GTK 2) do not always read `~/.local/share/themes/`, symlink the installed themes into `~/.themes/`:
 
 ```bash
 mkdir -p ~/.themes/
-for d in Arc{,-Dark,-Darker,-Lighter}{,-solid}; do
+for d in Darc{,-Dark,-Darker,-Lighter}{,-solid}; do
   [ -d ~/.local/share/themes/"$d" ] && ln -sfn ~/.local/share/themes/"$d" ~/.themes/"$d"
 done
 ```
 
 ### System-wide install (`/usr/share/themes/`)
-If configured with `--prefix=/usr`, run on your host after compilation finishes:
+If configured with `--prefix=/usr`:
 
 ```bash
 sudo meson install -C build/
 ```
 
-### Portable `dist/` folder (all 4 variants)
-To stage all four theme variants (`Arc`, `Arc-Dark`, `Arc-Darker`, `Arc-Lighter`) cleanly into a self-contained `dist/` directory:
+### Portable `dist/` folder (4 base variants)
+Stage `Darc`, `Darc-Dark`, `Darc-Darker`, and `Darc-Lighter` into a self-contained `dist/` directory:
 
 From an already-built `build/` directory (works regardless of configured `--prefix`):
 
 ```bash
-distrobox enter distboxdeb -- bash -lc '
-  rm -rf dist dist-tmp &&
-  mkdir -p dist &&
-  DESTDIR="$PWD/dist-tmp" meson install -C build/ &&
-  find dist-tmp -maxdepth 8 -type d -path "*/share/themes/Arc*" -exec mv -t dist/ {} + &&
-  rm -rf dist-tmp
-'
+rm -rf dist dist-tmp &&
+mkdir -p dist &&
+DESTDIR="$PWD/dist-tmp" meson install -C build/ &&
+find dist-tmp -maxdepth 8 -type d -path "*/share/themes/Darc*" -exec mv -t dist/ {} + &&
+rm -rf dist-tmp
 ```
 
 Or end-to-end from a clean checkout:
 
 ```bash
-distrobox enter distboxdeb -- bash -lc '
-  rm -rf build dist dist-tmp &&
-  meson setup --prefix=/usr -Dgnome_shell_version=45 -Dcinnamon_version=5.4 build/ &&
-  dbus-run-session -- meson compile -C build/ -j 1 &&
-  DESTDIR="$PWD/dist-tmp" meson install -C build/ &&
-  mkdir -p dist &&
-  mv dist-tmp/usr/share/themes/* dist/ &&
-  rm -rf dist-tmp
-'
+rm -rf build dist dist-tmp &&
+meson setup --prefix=/usr -Dgnome_shell_version=45 -Dcinnamon_version=5.4 build/ &&
+dbus-run-session -- meson compile -C build/ -j 1 &&
+DESTDIR="$PWD/dist-tmp" meson install -C build/ &&
+mkdir -p dist &&
+mv dist-tmp/usr/share/themes/* dist/ &&
+rm -rf dist-tmp
+```
+
+### Accent color variants (Mint-Y style)
+After building `build/`, generate all 9 Mint-Y accent color variants (`Aqua`, `Blue`, `Green`, `Orange`, `Pink`, `Purple`, `Red`, `Sand`, `Teal`) across all 4 base variants into `dist/`:
+
+```bash
+./build-accents.sh
+```
+
+Or build only specific accents:
+
+```bash
+./build-accents.sh Green Purple Teal
+```
+
+Then copy whichever variants you want from `dist/`:
+
+```bash
+sudo cp -r dist/* /usr/share/themes/
 ```
 
 ---
 
 ## 5. Apply & Uninstall
 
-- **Apply**: Choose `Arc`, `Arc-Darker`, `Arc-Dark`, or `Arc-Lighter` in your desktop environment's theme settings, or test a single GTK app with:
+- **Apply**: Choose `Darc`, `Darc-Darker`, `Darc-Dark`, or `Darc-Lighter` (or any accent variant like `Darc-Dark-Teal`) in your desktop environment's theme settings, or test a single GTK app with:
   ```bash
-  GTK_THEME=Arc-Dark <your-gtk-app>
+  GTK_THEME=Darc-Dark <your-gtk-app>
   ```
 - **Uninstall (local)**:
   ```bash
-  rm -rf ~/.local/share/themes/Arc{,-Dark,-Darker,-Lighter}{,-solid} ~/.themes/Arc{,-Dark,-Darker,-Lighter}{,-solid}
+  rm -rf ~/.local/share/themes/Darc* ~/.themes/Darc*
   ```
