@@ -1,0 +1,87 @@
+name: Build Darc Theme
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish a GitHub Release with individual theme zips"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Tag name for the release (used when create_release is enabled)"
+        type: string
+        required: false
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            meson \
+            ninja-build \
+            sassc \
+            inkscape \
+            libglib2.0-dev-bin \
+            dbus \
+            python3 \
+            zip
+
+      - name: Configure and build base variants
+        run: |
+          meson setup --prefix=/usr \
+            -Dgnome_shell_version=45 \
+            -Dcinnamon_version=5.4 \
+            build/
+          dbus-run-session -- meson compile -C build/ -j 1
+          mkdir -p dist
+          DESTDIR="$PWD/dist-tmp" meson install -C build/
+          find dist-tmp -maxdepth 8 -type d -path "*/share/themes/Darc*" -exec mv -t dist/ {} +
+          rm -rf dist-tmp
+
+      - name: Build all Mint-Y accent variants
+        run: ./build-accents.sh
+
+      - name: Zip each individual theme variant
+        run: |
+          mkdir -p zips
+          cd dist
+          for dir in */; do
+            theme="${dir%/}"
+            zip -rq "../zips/${theme}.zip" "$theme"
+          done
+          ls -lh ../zips/
+
+      - name: Upload individual theme zips
+        uses: actions/upload-artifact@v4
+        with:
+          name: darc-theme-zips
+          path: zips/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: inputs.create_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download built theme zips
+        uses: actions/download-artifact@v4
+        with:
+          name: darc-theme-zips
+          path: zips
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag != '' && inputs.release_tag || format('v1.0.{0}', github.run_number) }}
+          files: zips/*.zip

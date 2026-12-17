@@ -5,6 +5,7 @@ build-*/
 # Staged / packaged theme outputs
 dist/
 dist-tmp/
+zips/
 *.tar.gz
 
 # Python bytecode
