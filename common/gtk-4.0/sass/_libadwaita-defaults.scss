@@ -32,11 +32,11 @@
 @define-color error_color #{$error_color};
 
 // Window
-@define-color window_bg_color #{$base_color};
+@define-color window_bg_color #{$bg_color};
 @define-color window_fg_color #{$text_color};
 
 // Views - e.g. text view or tree view
-@define-color view_bg_color #{$bg_color};
+@define-color view_bg_color #{$base_color};
 @define-color view_fg_color #{$fg_color};
 
 // Header bar, search bar, tab bar
@@ -47,12 +47,12 @@
 @define-color headerbar_shade_color #{$bg_color};
 
 // Cards, boxed lists
-@define-color card_bg_color #{$base_color};
+@define-color card_bg_color #{$surface_bg};
 @define-color card_fg_color #{$fg_color};
-@define-color card_shade_color #{$base_color};
+@define-color card_shade_color #{$surface_bg};
 
 // Popovers
-@define-color popover_bg_color #{if($variant!='dark', $base_color, $bg_color)};
+@define-color popover_bg_color #{$surface_bg};
 @define-color popover_fg_color #{$fg_color};
 
 // Miscellaneous

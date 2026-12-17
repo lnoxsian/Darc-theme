@@ -2022,7 +2022,7 @@ treeview.view {
 /***************
  * Popovers   *
  ***************/
-$_popover_bg: if($variant!='dark', $base_color, $bg_color);
+$_popover_bg: $surface_bg;
 
 popover.background {
   background-color: transparent;
@@ -3246,7 +3246,7 @@ row {
   &.activatable {
     &.has-open-popup, // this is for indicathing which row generated a popover see https://bugzilla.gnome.org/show_bug.cgi?id=754411
 
-    &:hover { background-color: if($variant != 'dark', transparentize(black, 0.95), transparentize(white, 0.97)); }
+    &:hover { background-color: $hover_bg; }
 
     &:active { color: $fg_color; }
 
