@@ -119,7 +119,7 @@ From an already-built `build/` directory (works regardless of configured `--pref
 rm -rf dist dist-tmp &&
 mkdir -p dist &&
 DESTDIR="$PWD/dist-tmp" meson install -C build/ &&
-find dist-tmp -maxdepth 8 -type d -path "*/share/themes/Darc*" -exec mv -t dist/ {} + &&
+find dist-tmp -maxdepth 8 -type d -path "*/share/themes/Darc*" -prune -exec mv -t dist/ {} + &&
 rm -rf dist-tmp
 ```
 
