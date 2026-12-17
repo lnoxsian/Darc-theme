@@ -1,0 +1,15 @@
+# Meson build directories
+build/
+build-*/
+
+# Staged / packaged theme outputs
+dist/
+dist-tmp/
+*.tar.gz
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local screenshots / scratch files
+Screenshot*.png
