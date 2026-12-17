@@ -88,7 +88,7 @@ $panel_bg: darken($dark_sidebar_bg, 4.7%);
 $panel_fg: $dark_sidebar_fg;
 
 $entry_bg: if($variant != 'dark', $base_color, lighten($base_color, 0%));
-$entry_border: if($variant != 'dark', #cfd6e6, darken($borders_color, 0%));
+$entry_border: if($variant != 'dark', #D4D4D4, darken($borders_color, 0%));
 
 $header_entry_bg: if($variant == 'dark' or $variant == 'darker', transparentize(lighten($header_bg, 22%), 0.6), transparentize($base_color, 0.1));
 $header_entry_border: if($variant == 'dark' or $variant == 'darker', transparentize(darken($header_bg, 12%), 0.6), transparentize($header_fg, 0.7));
@@ -112,7 +112,7 @@ $wm_icon_close_bg: if($variant == 'light', #F8F8F9 , #2f343f);
 $wm_button_hover_bg: if($variant == 'light', #fdfdfd, #454C5C);
 $wm_button_active_bg: $selected_bg_color;
 
-$wm_button_hover_border: if($variant == 'light', #D1D3DA, #262932);
+$wm_button_hover_border: if($variant == 'light', #D0D0D0, #262626);
 
 $wm_icon_bg: if($variant == 'light', #90949E, #90939B);
 $wm_icon_unfocused_bg: if($variant == 'light', #B6B8C0, #666A74);

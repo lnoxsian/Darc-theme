@@ -15,11 +15,11 @@
 <constant name="C_title_focused" value="gtk:custom(wm_title,#afb8c6)" />
 <constant name="C_title_unfocused" value="gtk:custom(wm_unfocused_title,#8a939f)" />
 
-<constant name="C_wm_bg_focused" value="gtk:custom(wm_bg,#2f343f)" />
-<constant name="C_wm_bg_unfocused" value="gtk:custom(wm_bg,#2f343f)" />
+<constant name="C_wm_bg_focused" value="gtk:custom(wm_bg,#000000)" />
+<constant name="C_wm_bg_unfocused" value="gtk:custom(wm_bg,#000000)" />
 
-<constant name="C_wm_highlight" value="gtk:custom(wm_highlight,#353a48)" />
-<constant name="C_wm_border" value="gtk:custom(wm_border,#21242b)" />
+<constant name="C_wm_highlight" value="gtk:custom(wm_highlight,#111111)" />
+<constant name="C_wm_border" value="gtk:custom(wm_border,#000000)" />
 
 <!-- window button colors -->
 
@@ -34,7 +34,7 @@
 <constant name="C_button_bg_hover" value="gtk:custom(wm_button_hover_bg,#454C5C)" />
 <constant name="C_button_bg_active" value="gtk:custom(wm_button_active_bg,#5294e2)" />
 
-<constant name="C_button_border_hover" value="gtk:custom(wm_button_hover_border,#262932)" />
+<constant name="C_button_border_hover" value="gtk:custom(wm_button_hover_border,#262626)" />
 
 <constant name="C_icon_bg_focused" value="gtk:custom(wm_icon_bg,#90939B)" />
 <constant name="C_icon_bg_unfocused" value="gtk:custom(wm_icon_unfocused_bg,#666A74)" />

@@ -279,7 +279,10 @@ StScrollBar {
 .menu,
 %menu {
   color: $fg_color;
-  border-image: url("#{$asset_path}/menu/menu.svg") 9 9 9 9;
+  background-color: if($variant != 'dark', $surface_bg, $bg_color);
+  border: 1px solid $borders_color;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .popup-menu-arrow { icon-size: 16px; }
@@ -287,7 +290,9 @@ StScrollBar {
 .popup-sub-menu {
   background-gradient-direction: none;
   box-shadow: none;
-  border-image: url("#{$asset_path}/menu/submenu.svg") 9 9 9 9;
+  background-color: darken($bg_color, 3%);
+  border-top: 1px solid $borders_color;
+  border-bottom: 1px solid $borders_color;
 
   .popup-menu-item:ltr { padding-right: 0em; }
   .popup-menu-item:rtl { padding-left: 0em; }
@@ -298,7 +303,7 @@ StScrollBar {
   }
 }
 
-.popup-menu-content { padding: 1em 1px; }
+.popup-menu-content { padding: 8px 4px; }
 .popup-menu-item {
   padding: .4em 1.75em;
   spacing: 1em;

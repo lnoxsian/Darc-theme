@@ -13,10 +13,10 @@
 <constant name="C_title_focused" value="#afb8c6" />
 <constant name="C_title_unfocused" value="#8a939f" />
 
-<constant name="C_wm_bg_focused" value="#2f343f" />
-<constant name="C_wm_bg_unfocused" value="#2f343f" />
+<constant name="C_wm_bg_focused" value="#000000" />
+<constant name="C_wm_bg_unfocused" value="#000000" />
 
-<constant name="C_wm_highlight" value="#353a48" />
+<constant name="C_wm_highlight" value="#111111" />
 
 <!-- window button colors -->
 
@@ -31,7 +31,7 @@
 <constant name="C_button_bg_hover" value="#454C5C" />
 <constant name="C_button_bg_active" value="#5294e2" />
 
-<constant name="C_button_border_hover" value="#262932" />
+<constant name="C_button_border_hover" value="#262626" />
 
 <constant name="C_icon_bg_focused" value="#90939B" />
 <constant name="C_icon_bg_unfocused" value="#666A74" />

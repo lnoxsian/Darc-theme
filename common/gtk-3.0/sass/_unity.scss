@@ -37,14 +37,14 @@ UnityDecoration {
   .left, .right, .bottom,
   .left:backdrop, .right:backdrop, .bottom:backdrop {
     background-color: transparent;
-    background-image: _solid(if($variant == 'dark' or $variant == 'darker', darken($header_bg, 7%), transparentize(black, 0.9)));
+    background-image: _solid(if($variant != 'lighter', darken($header_bg, 7%), transparentize(black, 0.9)));
   }
 }
 
 // Panel Style
 UnityPanelWidget,
 .unity-panel {
-  background-image: _solid(#2f343f);
+  background-image: _solid(opacify($header_bg, 1));
   color: lighten($panel_fg, 20%);
   box-shadow: none;
 
