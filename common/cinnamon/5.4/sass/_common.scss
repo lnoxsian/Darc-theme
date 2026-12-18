@@ -1349,6 +1349,20 @@ StScrollBar {
   &-search-box-rtl { padding-right: 30px; }
 }
 
+StEntry {
+  caret-color: $fg_color;
+  @extend %entry;
+}
+
+.menu-search-entry,
+.menu StEntry,
+.popup-menu StEntry {
+  font-weight: normal;
+  caret-color: $fg_color;
+
+  @extend %entry;
+}
+
 #menu-search-entry {
   width: 250px;
   font-weight: normal;

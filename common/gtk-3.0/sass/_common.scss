@@ -1673,7 +1673,7 @@ treeview.view {
   }
   &.trough { // progress bar trough in treeviews
     color: $fg_color;
-    background-color: $button_border;
+    background-color: if($variant == 'dark', #ffffff, $button_border);
     border-radius: 3px;
     border-width: 0;
 
@@ -3296,8 +3296,10 @@ decoration {
   border-width: 0px;
 
   $_wm_border: if($variant!='dark', transparentize(black, 0.9), transparentize(black, 0.45));
+  $_wm_border_active: mix($selected_bg_color, if($variant == 'dark' or $variant == 'darker', $header_bg, $bg_color), 45%);
+  $_wm_border_backdrop: mix($selected_bg_color, if($variant == 'dark' or $variant == 'darker', $header_bg, $bg_color), 22%);
 
-  box-shadow: 0 0 0 1px if($variant == 'dark' or $variant == 'darker', darken($header_bg, 7%), $_wm_border),
+  box-shadow: 0 0 0 1px $_wm_border_active,
               0 8px 8px 0 if($variant !='dark', opacify($_wm_border, 0.1), transparentize($_wm_border, 0.2));
 
   // this is used for the resize cursor area
@@ -3306,7 +3308,7 @@ decoration {
   &:backdrop {
     // the transparent shadow here is to enforce that the shadow extents don't
     // change when we go to backdrop, to prevent jumping windows
-    box-shadow: 0 0 0 1px if($variant == 'dark' or $variant == 'darker', transparentize(darken($header_bg, 7%), 0.1), $_wm_border),
+    box-shadow: 0 0 0 1px $_wm_border_backdrop,
                 0 8px 8px 0 transparent,
                 0 5px 5px 0 if($variant !='dark', opacify($_wm_border, 0.1), transparentize($_wm_border, 0.2));
 
@@ -3323,11 +3325,11 @@ decoration {
   .tiled-bottom &,
   .tiled-left & {
     border-radius: 0;
-    box-shadow: 0 0 0 1px if($variant == 'dark' or $variant == 'darker', darken($header_bg, 7%), $_wm_border),
+    box-shadow: 0 0 0 1px $_wm_border_active,
                 0 0 0 20px transparent; //transparent control workaround -- GTK issue #3670
 
     &:backdrop {
-      box-shadow: 0 0 0 1px if($variant == 'dark' or $variant == 'darker', darken($header_bg, 7%), $_wm_border),
+      box-shadow: 0 0 0 1px $_wm_border_backdrop,
                   0 0 0 20px transparent; // GTK issue #3670
     }
   }
@@ -3336,10 +3338,13 @@ decoration {
     border-radius: 0;
   }
   // server-side decorations as used by mutter
-  .ssd &,
-  .ssd &:backdrop {
+  .ssd & {
     border-radius: if($variant=='light' or $variant=='lighter', 4px 4px 0 0, 3px 3px 0 0);
-    box-shadow: 0 0 0 1px if($variant == 'dark' or $variant == 'darker', transparentize(black, 0.35), $_wm_border);
+    box-shadow: 0 0 0 1px $_wm_border_active;
+
+    &:backdrop {
+      box-shadow: 0 0 0 1px $_wm_border_backdrop;
+    }
   }
   .ssd.maximized &,
   .ssd.maximized &:backdrop {

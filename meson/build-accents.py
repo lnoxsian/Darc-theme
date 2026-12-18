@@ -2,14 +2,21 @@
 """Build Mint-Y-style accent color variants of Darc-theme into dist/."""
 
 import argparse
+import colorsys
 import glob
 import os
+import re
 import shutil
 import struct
 import subprocess
 import tempfile
 import time
 import zlib
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 ACCENTS = {
     "Aqua": "#1f9ede",
@@ -24,7 +31,24 @@ ACCENTS = {
 }
 
 BASE_ACCENT = "#5294e2"
-TEXT_EXTS = (".scss", ".svg", ".rc", ".xml")
+# All blue accent/highlight hex colors across Cinnamon, GNOME Shell, GTK 2/3/4,
+# Metacity, Unity, and XFCE (xfwm4).
+BASE_BLUE_KEYS = (
+    "#5294e2",  # primary accent (selected_bg_color, link_color, active/checked assets)
+    "#4dadd4",  # $suggested_color / Libadwaita .accent
+    "#4080fb",  # Cinnamon & GNOME Shell light checkbox gradient
+    "#398dd3",  # Cinnamon & GNOME Shell corner-ripple
+    "#398cd3",  # Cinnamon & GNOME Shell corner-ripple
+    "#3580e4",  # gnome-shell-start.svg primary blue
+    "#c0e3ff",  # light accent highlight (GTK3/4, XFWM4, Unity, Metacity)
+    "#b2cdf1",  # gnome-shell-start.svg light stop
+    "#8abfdd",  # gnome-shell-start.svg mid-light stop
+    "#c5dcf7",  # gnome-shell-start.svg brightest stop
+    "#006098",  # gnome-shell key-shift uppercase dark accent
+    "#66a1dc",  # gtk-2.0 assets.svg clip rect
+)
+TEXT_EXTS = (".scss", ".svg", ".rc", ".xml", ".css")
+TEXT_NAMES = ("gtkrc", "themerc")
 
 
 def png_has_blue(path: str) -> bool:
@@ -87,23 +111,68 @@ def png_has_blue(path: str) -> bool:
     return False
 
 
-def replace_case_insensitive(text: str, old: str, new: str) -> str:
-    low = text.lower()
-    old_low = old.lower()
-    if old_low not in low:
-        return text
-    out = []
-    i = 0
-    n = len(old)
-    while True:
-        idx = low.find(old_low, i)
-        if idx == -1:
-            out.append(text[i:])
-            break
-        out.append(text[i:idx])
-        out.append(new)
-        i = idx + n
-    return "".join(out)
+def hex_to_rgb(hex_str: str) -> tuple[int, int, int]:
+    h = hex_str.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def mix_hex(hex_a: str, hex_b: str, weight_b: float) -> str:
+    """Linearly blend hex_a toward hex_b by weight_b (0.0 .. 1.0)."""
+    ra, ga, ba = hex_to_rgb(hex_a)
+    rb, gb, bb = hex_to_rgb(hex_b)
+    r = round(ra * (1.0 - weight_b) + rb * weight_b)
+    g = round(ga * (1.0 - weight_b) + gb * weight_b)
+    b = round(ba * (1.0 - weight_b) + bb * weight_b)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def build_color_map(hex_color: str) -> dict[str, str]:
+    """Map every base blue accent/highlight hex to its target accent equivalent."""
+    light_highlight = mix_hex(hex_color, "#ffffff", 0.65)
+    return {
+        "#5294e2": hex_color,
+        "#4dadd4": hex_color,
+        "#4080fb": hex_color,
+        "#398dd3": hex_color,
+        "#398cd3": hex_color,
+        "#3580e4": hex_color,
+        "#c0e3ff": light_highlight,
+        "#b2cdf1": mix_hex(hex_color, "#ffffff", 0.55),
+        "#8abfdd": mix_hex(hex_color, "#ffffff", 0.45),
+        "#c5dcf7": mix_hex(hex_color, "#ffffff", 0.70),
+        "#006098": mix_hex(hex_color, "#000000", 0.35),
+        "#66a1dc": mix_hex(hex_color, "#ffffff", 0.15),
+    }
+
+
+BLUE_HEX_RE = re.compile("|".join(re.escape(k) for k in BASE_BLUE_KEYS), re.IGNORECASE)
+
+
+def replace_colors(text: str, color_map: dict[str, str]) -> str:
+    return BLUE_HEX_RE.sub(lambda m: color_map[m.group(0).lower()], text)
+
+
+def recolor_png(src_bytes: bytes, dst_path: str, target_hex: str) -> None:
+    """Shift blue accent pixels in a static PNG (e.g. thumbnails) to target_hex."""
+    if Image is None:
+        return
+    import io
+    im = Image.open(io.BytesIO(src_bytes)).convert("RGBA")
+    tr, tg, tb = hex_to_rgb(target_hex)
+    th, ts, _ = colorsys.rgb_to_hls(tr / 255.0, tg / 255.0, tb / 255.0)
+    px = im.load()
+    w, h = im.size
+    changed = False
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a > 20 and b > r + 25 and b > g + 10:
+                _, pl, ps = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+                nr, ng, nb = colorsys.hls_to_rgb(th, pl, min(1.0, ps * (ts / 0.71) if ts > 0 else 0.0))
+                px[x, y] = (round(nr * 255), round(ng * 255), round(nb * 255), a)
+                changed = True
+    if changed:
+        im.save(dst_path, "PNG")
 
 
 def find_accent_pngs(build_dir: str) -> set[str]:
@@ -157,18 +226,22 @@ def main() -> None:
             else:
                 shutil.copy2(src_path, dst_path)
 
-        # Snapshot original file contents that contain BASE_ACCENT
+        # Snapshot original text files containing any base blue accent/highlight
         accent_files: dict[str, str] = {}
+        static_accent_pngs: dict[str, bytes] = {}
         for root, _, files in os.walk(os.path.join(src_dir, "common")):
             for fn in files:
                 p = os.path.join(root, fn)
                 if os.path.islink(p):
                     continue
-                if fn.endswith(TEXT_EXTS) or fn == "gtkrc":
+                if fn.endswith(TEXT_EXTS) or fn in TEXT_NAMES:
                     with open(p, "r", encoding="utf-8", errors="ignore") as f:
                         content = f.read()
-                    if BASE_ACCENT in content.lower():
+                    if BLUE_HEX_RE.search(content):
                         accent_files[p] = content
+                elif fn.endswith(".png") and png_has_blue(p):
+                    with open(p, "rb") as f:
+                        static_accent_pngs[p] = f.read()
 
         with open(os.path.join(src_dir, "meson.build"), "r", encoding="utf-8") as f:
             orig_meson_build = f.read()
@@ -199,10 +272,15 @@ def main() -> None:
             with open(os.path.join(src_dir, "meson.build"), "w", encoding="utf-8") as f:
                 f.write(mb)
 
-            # Update accent hex in source files
+            # Update accent and highlight colors in source files
+            color_map = build_color_map(hex_color)
             for p, orig in accent_files.items():
                 with open(p, "w", encoding="utf-8") as f:
-                    f.write(replace_case_insensitive(orig, BASE_ACCENT, hex_color))
+                    f.write(replace_colors(orig, color_map))
+
+            # Recolor static source PNGs (e.g. Cinnamon/GTK3/Metacity thumbnails)
+            for p, orig_bytes in static_accent_pngs.items():
+                recolor_png(orig_bytes, p, hex_color)
 
             # Remove previous accent PNGs so Ninja re-renders them for this accent
             for rel in accent_pngs:
